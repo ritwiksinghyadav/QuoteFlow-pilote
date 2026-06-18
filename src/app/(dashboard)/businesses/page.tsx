@@ -12,7 +12,7 @@ export default async function BusinessesPage() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Businesses Profiles</h1>
           <p className="text-sm text-slate-500">Configure your billing details per business profile</p>

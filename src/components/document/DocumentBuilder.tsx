@@ -9,8 +9,10 @@ import { createClient } from "@/actions/clients";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { toast } from "@/lib/use-toast";
 import { cn, CURRENCIES, UNITS, DEFAULT_TERMS, DEFAULT_TAX_PRESETS } from "@/lib/utils";
 import { Plus, Trash2, Save, Eye, Settings, AlertCircle, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -214,16 +216,18 @@ export default function DocumentBuilder({
     if (mode === "create") {
       const res = await createDocument(submissionData);
       if (res.success && res.document) {
+        toast.success(data.type === "INVOICE" ? "Invoice created" : "Quotation created");
         router.push(data.type === "INVOICE" ? "/invoices" : "/quotations");
       } else {
-        alert(res.error || "Failed to create document");
+        toast.error("Failed to create document", res.error);
       }
     } else {
       const res = await updateDocument(initialData.id, submissionData);
       if (res.success && res.document) {
+        toast.success("Document updated");
         router.push(data.type === "INVOICE" ? `/invoices/${initialData.id}` : `/quotations/${initialData.id}`);
       } else {
-        alert(res.error || "Failed to update document");
+        toast.error("Failed to update document", res.error);
       }
     }
   };
@@ -527,24 +531,14 @@ export default function DocumentBuilder({
             {/* Toggles for Optional Fields */}
             <div className="flex flex-wrap gap-5 py-1.5 border-b border-slate-100/60 pb-3">
               <label className="flex items-center space-x-2.5 cursor-pointer group">
-                <input
-                  type="checkbox"
-                  checked={hasDiscount}
-                  onChange={(e) => handleDiscountToggle(e.target.checked)}
-                  className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 h-4 w-4 transition-colors cursor-pointer"
-                />
+                <Switch checked={hasDiscount} onCheckedChange={handleDiscountToggle} />
                 <span className="text-sm font-semibold text-slate-700 group-hover:text-slate-900 transition-colors select-none">
                   Apply Discount
                 </span>
               </label>
 
               <label className="flex items-center space-x-2.5 cursor-pointer group">
-                <input
-                  type="checkbox"
-                  checked={hasShipping}
-                  onChange={(e) => handleShippingToggle(e.target.checked)}
-                  className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 h-4 w-4 transition-colors cursor-pointer"
-                />
+                <Switch checked={hasShipping} onCheckedChange={handleShippingToggle} />
                 <span className="text-sm font-semibold text-slate-700 group-hover:text-slate-900 transition-colors select-none">
                   Add Shipping / Extra Charges
                 </span>

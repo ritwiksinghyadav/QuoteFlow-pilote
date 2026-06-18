@@ -1,13 +1,24 @@
 import { Document, Page, Text, View, StyleSheet, Font } from "@react-pdf/renderer";
+import path from "path";
 import { calcTotals, formatCurrency } from "@/lib/calculations";
 
-// Register default font (Helvetica is standard and doesn't need network loads)
+// Helvetica (the default core PDF font) has no glyph for ₹ (U+20B9), so it
+// silently drops the symbol. Noto Sans does, and is bundled locally so PDF
+// generation doesn't depend on outbound network access at request time.
+Font.register({
+  family: "Noto Sans",
+  fonts: [
+    { src: path.join(process.cwd(), "public/fonts/NotoSans-Regular.ttf"), fontWeight: "normal" },
+    { src: path.join(process.cwd(), "public/fonts/NotoSans-Bold.ttf"), fontWeight: "bold" },
+  ],
+});
+
 const styles = StyleSheet.create({
   page: {
     padding: 40,
     fontSize: 10,
     color: "#334155", // slate-700
-    fontFamily: "Helvetica",
+    fontFamily: "Noto Sans",
   },
   header: {
     flexDirection: "row",

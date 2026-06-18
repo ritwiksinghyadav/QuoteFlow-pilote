@@ -5,6 +5,7 @@ import { updateDocumentStatus } from "@/actions/documents";
 import { Button } from "@/components/ui/button";
 import { Check, X, Download, Copy, ExternalLink, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { toast } from "@/lib/use-toast";
 
 interface PublicActionsProps {
   documentId: string;
@@ -29,14 +30,16 @@ export default function PublicActions({
     setLoading(null);
     if (res.success && res.document) {
       setStatus(res.document.status);
+      toast.success(newStatus === "ACCEPTED" ? "Quotation accepted" : "Quotation declined");
     } else {
-      alert("Failed to update quotation response.");
+      toast.error("Failed to update quotation response.");
     }
   };
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(window.location.href);
     setCopied(true);
+    toast.success("Link copied to clipboard");
     setTimeout(() => setCopied(false), 2000);
   };
 
