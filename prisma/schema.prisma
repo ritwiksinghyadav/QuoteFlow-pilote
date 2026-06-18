@@ -1,0 +1,211 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────── AUTH ───────────────
+model User {
+  id            String     @id @default(cuid())
+  name          String?
+  email         String     @unique
+  emailVerified DateTime?
+  image         String?
+  password      String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  accounts      Account[]
+  sessions      Session[]
+  businesses    Business[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ─────────────── BUSINESS ───────────────
+model Business {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  logo        String?
+  email       String?
+  phone       String?
+  address     String?
+  city        String?
+  state       String?
+  country     String?
+  postalCode  String?
+  taxId       String?
+  website     String?
+  currency    String   @default("INR")
+  // Invoice/Quotation number sequences
+  invoicePrefix   String @default("INV")
+  quotationPrefix String @default("QUO")
+  nextInvoiceNum  Int    @default(1)
+  nextQuotationNum Int   @default(1)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clients     Client[]
+  documents   Document[]
+
+  @@index([userId])
+}
+
+// ─────────────── CLIENT ───────────────
+model Client {
+  id         String   @id @default(cuid())
+  businessId String
+  name       String
+  email      String?
+  phone      String?
+  address    String?
+  city       String?
+  state      String?
+  country    String?
+  postalCode String?
+  taxId      String?
+  notes      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  business   Business   @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  documents  Document[]
+
+  @@index([businessId])
+}
+
+// ─────────────── DOCUMENT ───────────────
+enum DocumentType {
+  QUOTATION
+  INVOICE
+}
+
+enum DocumentStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+model Document {
+  id              String         @id @default(cuid())
+  shareId         String         @unique @default(cuid())
+  shareEnabled    Boolean        @default(true)
+  businessId      String
+  clientId        String?
+  type            DocumentType
+  status          DocumentStatus @default(DRAFT)
+  number          String
+  title           String?
+  issueDate       DateTime       @default(now())
+  dueDate         DateTime?
+  currency        String         @default("INR")
+  // Document-level discount
+  discountType    String         @default("PERCENTAGE") // PERCENTAGE | FIXED
+  discountValue   Float          @default(0)
+  discountAmount  Float          @default(0)
+  // Shipping / other charges
+  shipping        Float          @default(0)
+  // Computed totals (stored for perf)
+  subtotal        Float          @default(0)
+  taxAmount       Float          @default(0)
+  total           Float          @default(0)
+  // Payment status (simple: PAID/UNPAID)
+  isPaid          Boolean        @default(false)
+  paidAt          DateTime?
+  // Notes & Terms
+  notes           String?
+  terms           String?
+  // Conversion tracking
+  convertedFromId String?
+  convertedToId   String?
+  // Share tracking
+  viewCount       Int            @default(0)
+  lastViewedAt    DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  business        Business       @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  client          Client?        @relation(fields: [clientId], references: [id])
+  items           DocumentItem[]
+  taxes           DocumentTax[]
+
+  @@index([businessId])
+  @@index([clientId])
+  @@index([shareId])
+  @@index([status])
+  @@index([type])
+}
+
+// ─────────────── LINE ITEMS ───────────────
+model DocumentItem {
+  id          String   @id @default(cuid())
+  documentId  String
+  position    Int
+  name        String
+  description String?
+  quantity    Float    @default(1)
+  unit        String?
+  unitPrice   Float    @default(0)
+  total       Float    @default(0) // qty * unitPrice
+
+  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+}
+
+// ─────────────── MULTI-TAX ───────────────
+model DocumentTax {
+  id         String   @id @default(cuid())
+  documentId String
+  name       String   // "CGST", "SGST", "GST", "VAT", etc.
+  rate       Float    // percentage, e.g. 9.0
+  amount     Float    @default(0) // computed
+
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+}
