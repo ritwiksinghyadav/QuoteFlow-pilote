@@ -133,6 +133,9 @@ export async function getClient(id: string) {
         business: { userId: user.id },
       },
       include: {
+        business: {
+          select: { name: true, currency: true },
+        },
         documents: {
           orderBy: { issueDate: "desc" },
           take: 10,

@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Users, Plus, Mail, Phone, MapPin, Building } from "lucide-react";
 import Link from "next/link";
+import ClientCardActions from "@/components/client/ClientCardActions";
 
 export const dynamic = "force-dynamic";
 
@@ -36,45 +37,48 @@ export default async function ClientsPage() {
           </div>
         ) : (
           list.map((client) => (
-            <Card key={client.id} className="border-slate-100 shadow-sm rounded-xl flex flex-col justify-between hover:shadow-md/5 transition-all">
-              <CardHeader className="pb-3 flex flex-row items-start gap-3">
-                <div className="h-10 w-10 rounded-lg bg-slate-50 text-slate-600 flex items-center justify-center shrink-0">
-                  <Users className="h-5 w-5" />
-                </div>
-                <div className="truncate">
-                  <CardTitle className="text-sm font-bold text-slate-900 truncate">{client.name}</CardTitle>
-                  <CardDescription className="text-xs font-semibold text-slate-400 flex items-center gap-1 mt-0.5">
-                    <Building className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{client.business?.name}</span>
-                  </CardDescription>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-2.5 pt-0 text-xs text-slate-500 border-t border-slate-50 mt-4 px-6 py-4">
-                {client.taxId && (
-                  <div className="flex justify-between border-b border-slate-50 pb-1">
-                    <span className="font-semibold text-slate-400 uppercase text-[9px]">Tax ID</span>
-                    <span className="font-medium text-slate-800">{client.taxId}</span>
+            <Card key={client.id} className="border-slate-100 shadow-sm rounded-xl flex flex-col justify-between hover:shadow-md/5 transition-all overflow-hidden">
+              <div>
+                <CardHeader className="pb-3 flex flex-row items-start gap-3">
+                  <div className="h-10 w-10 rounded-lg bg-slate-50 text-slate-600 flex items-center justify-center shrink-0">
+                    <Users className="h-5 w-5" />
                   </div>
-                )}
-                {client.email && (
-                  <div className="flex items-center gap-1.5 truncate">
-                    <Mail className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                    <span className="truncate">{client.email}</span>
+                  <div className="truncate">
+                    <CardTitle className="text-sm font-bold text-slate-900 truncate">{client.name}</CardTitle>
+                    <CardDescription className="text-xs font-semibold text-slate-400 flex items-center gap-1 mt-0.5">
+                      <Building className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{client.business?.name}</span>
+                    </CardDescription>
                   </div>
-                )}
-                {client.phone && (
-                  <div className="flex items-center gap-1.5">
-                    <Phone className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                    <span>{client.phone}</span>
-                  </div>
-                )}
-                {client.address && (
-                  <div className="flex items-start gap-1.5">
-                    <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400 mt-0.5" />
-                    <span className="line-clamp-2">{client.address}, {client.city}, {client.state}</span>
-                  </div>
-                )}
-              </CardContent>
+                </CardHeader>
+                <CardContent className="space-y-2.5 pt-0 text-xs text-slate-500 border-t border-slate-50 mt-4 px-6 py-4">
+                  {client.taxId && (
+                    <div className="flex justify-between border-b border-slate-50 pb-1">
+                      <span className="font-semibold text-slate-400 uppercase text-[9px]">Tax ID</span>
+                      <span className="font-medium text-slate-800">{client.taxId}</span>
+                    </div>
+                  )}
+                  {client.email && (
+                    <div className="flex items-center gap-1.5 truncate">
+                      <Mail className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                      <span className="truncate">{client.email}</span>
+                    </div>
+                  )}
+                  {client.phone && (
+                    <div className="flex items-center gap-1.5">
+                      <Phone className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                      <span>{client.phone}</span>
+                    </div>
+                  )}
+                  {client.address && (
+                    <div className="flex items-start gap-1.5">
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400 mt-0.5" />
+                      <span className="line-clamp-2">{client.address}, {client.city}, {client.state}</span>
+                    </div>
+                  )}
+                </CardContent>
+              </div>
+              <ClientCardActions clientId={client.id} clientName={client.name} />
             </Card>
           ))
         )}

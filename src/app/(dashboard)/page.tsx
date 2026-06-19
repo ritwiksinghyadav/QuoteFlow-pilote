@@ -16,6 +16,7 @@ import {
   Briefcase,
   AlertCircle,
   Link as LinkIcon,
+  Eye,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -257,8 +258,8 @@ export default async function DashboardPage() {
                         <td className="py-4 px-5 text-center">
                           <div className="flex items-center justify-center">
                             <Link href={doc.type === "INVOICE" ? `/invoices/${doc.id}` : `/quotations/${doc.id}`}>
-                              <Button variant="ghost" size="sm" className="h-7 text-xs font-semibold px-3 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg">
-                                View
+                              <Button variant="ghost" size="sm" className="h-7 text-xs font-semibold px-2.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-lg flex items-center gap-1">
+                                <Eye className="h-3.5 w-3.5 text-slate-400" /> View
                               </Button>
                             </Link>
                           </div>
