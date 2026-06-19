@@ -306,19 +306,39 @@ export async function convertQuotationToInvoice(quotationId: string) {
   }
 }
 
-export async function updateDocumentStatus(id: string, status: DocumentStatus) {
+export async function updateDocumentStatus(
+  id: string,
+  status: DocumentStatus,
+  rejectionNote?: string
+) {
   try {
-    const user = await getSessionUserOrThrow();
+    const session = await auth();
+    const userId = session?.user?.id;
 
-    const document = await prisma.document.findFirst({
-      where: {
-        id,
-        business: { userId: user.id! },
-      },
+    // Fetch document details first
+    const document = await prisma.document.findUnique({
+      where: { id },
+      include: { business: true },
     });
 
     if (!document) {
-      return { error: "Document not found or access denied" };
+      return { error: "Document not found" };
+    }
+
+    const isOwner = userId === document.business.userId;
+
+    // Security Rules:
+    // 1. Owner can change anything
+    // 2. Public can ONLY change share-enabled Quotations to ACCEPTED or REJECTED
+    if (!isOwner) {
+      const isPublicQuoUpdate =
+        document.type === "QUOTATION" &&
+        document.shareEnabled &&
+        (status === "ACCEPTED" || status === "REJECTED");
+
+      if (!isPublicQuoUpdate) {
+        return { error: "Unauthorized status update" };
+      }
     }
 
     const isPaid = status === "PAID";
@@ -330,6 +350,7 @@ export async function updateDocumentStatus(id: string, status: DocumentStatus) {
         status,
         isPaid,
         paidAt,
+        rejectionNote: status === "REJECTED" ? rejectionNote || null : null,
       },
     });
 
@@ -337,6 +358,7 @@ export async function updateDocumentStatus(id: string, status: DocumentStatus) {
     revalidatePath(`/quotations/${id}`);
     revalidatePath("/invoices");
     revalidatePath("/quotations");
+    revalidatePath(`/share/${document.shareId}`);
     return { success: true, document: updated };
   } catch (error: any) {
     return { error: error.message || "Failed to update status" };

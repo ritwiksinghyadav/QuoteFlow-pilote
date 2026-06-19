@@ -72,7 +72,7 @@ export default async function DashboardPage() {
     .reduce((sum, inv) => sum + inv.total, 0);
 
   const pendingAmount = invoices
-    .filter((inv) => inv.status !== "PAID" && !inv.isPaid && inv.status !== "CANCELLED")
+    .filter((inv) => inv.status !== "PAID" && !inv.isPaid)
     .reduce((sum, inv) => sum + inv.total, 0);
 
   const acceptedQuotations = quotations.filter((q) => q.status === "ACCEPTED").length;
@@ -245,12 +245,10 @@ export default async function DashboardPage() {
                             className={cn(
                               "rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider border",
                               doc.status === "PAID" && "bg-emerald-50 text-emerald-700 border-emerald-200/60",
-                              doc.status === "OVERDUE" && "bg-rose-50 text-rose-700 border-rose-200/60",
-                              doc.status === "SENT" && "bg-sky-50 text-sky-700 border-sky-200/60",
+                              doc.status === "UNPAID" && "bg-orange-50 text-orange-700 border-orange-200/60",
                               doc.status === "DRAFT" && "bg-slate-100/70 text-slate-600 border-slate-200/60",
                               doc.status === "ACCEPTED" && "bg-teal-50 text-teal-700 border-teal-200/60",
-                              doc.status === "REJECTED" && "bg-red-50 text-red-700 border-red-200/60",
-                              doc.status === "CANCELLED" && "bg-gray-100/60 text-gray-500 border-gray-200/50"
+                              doc.status === "REJECTED" && "bg-red-50 text-red-700 border-red-200/60"
                             )}
                           >
                             {doc.status}

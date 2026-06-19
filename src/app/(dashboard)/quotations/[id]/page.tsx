@@ -54,6 +54,7 @@ export default async function QuotationDetailPage({ params }: QuotationDetailPag
         shareEnabled={doc.shareEnabled}
         documentType={doc.type}
         status={doc.status}
+        rejectionNote={doc.rejectionNote}
         convertedToId={doc.convertedToId}
         convertedFromId={doc.convertedFromId}
       />

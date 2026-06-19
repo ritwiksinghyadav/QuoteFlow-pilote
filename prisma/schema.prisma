@@ -122,12 +122,10 @@ enum DocumentType {
 
 enum DocumentStatus {
   DRAFT
-  SENT
   ACCEPTED
   REJECTED
+  UNPAID
   PAID
-  OVERDUE
-  CANCELLED
 }
 
 model Document {
@@ -159,6 +157,7 @@ model Document {
   // Notes & Terms
   notes           String?
   terms           String?
+  rejectionNote   String?        // Client feedback when denied
   // Conversion tracking
   convertedFromId String?
   convertedToId   String?

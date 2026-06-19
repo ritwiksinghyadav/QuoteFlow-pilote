@@ -67,7 +67,7 @@ async function main() {
       businessId: business.id,
       clientId: client.id,
       type: "QUOTATION",
-      status: "SENT",
+      status: "DRAFT",
       number: "EST-2026-0001",
       title: "Cloud Infrastructure Setup",
       issueDate: new Date(),

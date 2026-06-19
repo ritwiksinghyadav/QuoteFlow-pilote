@@ -39,12 +39,32 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     }),
   ],
   callbacks: {
+    authorized({ auth, request: { nextUrl } }) {
+      const isLoggedIn = !!auth?.user;
+      const isApiAuthRoute = nextUrl.pathname.startsWith("/api/auth");
+      const isPublicShareRoute = nextUrl.pathname.startsWith("/share");
+      const isPublicPdfRoute = nextUrl.pathname.startsWith("/api/documents/") && nextUrl.pathname.endsWith("/pdf");
+      const isAuthRoute = ["/login", "/register"].includes(nextUrl.pathname);
+
+      if (isApiAuthRoute || isPublicShareRoute || isPublicPdfRoute) {
+        return true;
+      }
+
+      if (isAuthRoute) {
+        if (isLoggedIn) {
+          return Response.redirect(new URL("/", nextUrl));
+        }
+        return true;
+      }
+
+      return isLoggedIn;
+    },
     async jwt({ token, user }) {
       if (user) token.id = user.id;
       return token;
     },
     async session({ session, token }) {
-      if (token.id) session.user.id = token.id as string;
+      if (token?.id) session.user.id = token.id as string;
       return session;
     },
   },

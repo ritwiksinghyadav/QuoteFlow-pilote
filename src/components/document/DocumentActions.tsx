@@ -4,9 +4,6 @@ import * as React from "react";
 import { updateDocumentStatus, toggleShareEnabled, convertQuotationToInvoice, deleteDocument } from "@/actions/documents";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { toast } from "@/lib/use-toast";
 import Link from "next/link";
 import {
   Download,
@@ -18,6 +15,7 @@ import {
   Loader2,
   AlertCircle,
   Share2,
+  MessageSquare,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 
@@ -27,6 +25,7 @@ interface DocumentActionsProps {
   shareEnabled: boolean;
   documentType: "QUOTATION" | "INVOICE";
   status: string;
+  rejectionNote?: string | null;
   convertedToId?: string | null;
   convertedFromId?: string | null;
 }
@@ -37,6 +36,7 @@ export default function DocumentActions({
   shareEnabled: initialShareEnabled,
   documentType,
   status: initialStatus,
+  rejectionNote,
   convertedToId,
   convertedFromId,
 }: DocumentActionsProps) {
@@ -45,8 +45,6 @@ export default function DocumentActions({
   const [shareEnabled, setShareEnabled] = React.useState(initialShareEnabled);
   const [loading, setLoading] = React.useState<string | null>(null);
   const [copied, setCopied] = React.useState(false);
-  const [convertOpen, setConvertOpen] = React.useState(false);
-  const [deleteOpen, setDeleteOpen] = React.useState(false);
 
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/share/${shareId}` : "";
 
@@ -57,9 +55,8 @@ export default function DocumentActions({
     setLoading(null);
     if (res.success && res.document) {
       setStatus(res.document.status);
-      toast.success("Status updated");
     } else {
-      toast.error("Failed to update status", res.error);
+      alert(res.error || "Failed to update status");
     }
   };
 
@@ -69,74 +66,65 @@ export default function DocumentActions({
     setLoading(null);
     if (res.success && res.document) {
       setShareEnabled(res.document.shareEnabled);
-      toast.success(checked ? "Public sharing enabled" : "Public sharing disabled");
     } else {
-      toast.error("Failed to toggle sharing settings", res.error);
+      alert(res.error || "Failed to toggle sharing settings");
     }
   };
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(shareUrl);
     setCopied(true);
-    toast.success("Link copied to clipboard");
     setTimeout(() => setCopied(false), 2000);
   };
 
   const handleConvert = async () => {
+    if (!confirm("Are you sure you want to convert this quotation into an active invoice?")) return;
     setLoading("convert");
     const res = await convertQuotationToInvoice(documentId);
     setLoading(null);
-    setConvertOpen(false);
     if (res.success && res.invoice) {
-      toast.success("Converted to invoice");
       router.push(`/invoices/${res.invoice.id}`);
     } else {
-      toast.error("Failed to convert quotation", res.error);
+      alert(res.error || "Failed to convert quotation");
     }
   };
 
   const handleDelete = async () => {
+    if (!confirm("Are you sure you want to permanently delete this document?")) return;
     setLoading("delete");
     const res = await deleteDocument(documentId);
     setLoading(null);
-    setDeleteOpen(false);
     if (res.success) {
-      toast.success("Document deleted");
       router.push(documentType === "INVOICE" ? "/invoices" : "/quotations");
     } else {
-      toast.error("Failed to delete document", res.error);
+      alert(res.error || "Failed to delete document");
     }
   };
 
   return (
-    <>
     <div className="w-full bg-white border border-slate-100 rounded-xl p-5 shadow-sm space-y-5">
       {/* Top action row */}
       <div className="flex flex-wrap items-center justify-between gap-4">
-        {/* Status manager */}
+        {/* Status manager (Only owner updates here) */}
         <div className="flex items-center gap-2">
-          <span className="text-sm font-bold text-slate-600">Status:</span>
+          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Status:</span>
           <Select
             value={status}
             onChange={handleStatusChange}
             disabled={loading === "status"}
-            className="w-[140px] h-9 text-sm font-semibold"
+            className="w-[140px] h-9 text-xs font-semibold"
           >
             {documentType === "QUOTATION" ? (
               <>
                 <option value="DRAFT">Draft</option>
-                <option value="SENT">Sent</option>
                 <option value="ACCEPTED">Accepted</option>
                 <option value="REJECTED">Rejected</option>
-                <option value="CANCELLED">Cancelled</option>
               </>
             ) : (
               <>
                 <option value="DRAFT">Draft</option>
-                <option value="SENT">Sent</option>
+                <option value="UNPAID">Unpaid</option>
                 <option value="PAID">Paid</option>
-                <option value="OVERDUE">Overdue</option>
-                <option value="CANCELLED">Cancelled</option>
               </>
             )}
           </Select>
@@ -147,42 +135,42 @@ export default function DocumentActions({
           {documentType === "QUOTATION" && !convertedToId && (
             <Button
               size="sm"
-              onClick={() => setConvertOpen(true)}
+              onClick={handleConvert}
               disabled={!!loading}
-              className="text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm h-9 px-3.5"
+              className="text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm h-9"
             >
               {loading === "convert" ? (
-                <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
               ) : (
-                <RefreshCw className="h-4 w-4 mr-1" />
+                <RefreshCw className="h-3.5 w-3.5 mr-1" />
               )}
               Convert to Invoice
             </Button>
           )}
 
           <a href={`/api/documents/${documentId}/pdf`} download>
-            <Button size="sm" variant="outline" className="text-sm font-bold border-slate-200 h-9 px-3.5">
-              <Download className="h-4 w-4 mr-1" /> Download PDF
+            <Button size="sm" variant="outline" className="text-xs font-bold border-slate-200 h-9">
+              <Download className="h-3.5 w-3.5 mr-1" /> Download PDF
             </Button>
           </a>
 
           <Link href={documentType === "INVOICE" ? `/invoices/${documentId}/edit` : `/quotations/${documentId}/edit`}>
-            <Button size="sm" variant="outline" className="text-sm font-bold border-slate-200 h-9 px-3.5">
-              <Edit3 className="h-4 w-4 mr-1 text-slate-500" /> Edit
+            <Button size="sm" variant="outline" className="text-xs font-bold border-slate-200 h-9">
+              <Edit3 className="h-3.5 w-3.5 mr-1 text-slate-500" /> Edit
             </Button>
           </Link>
 
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => setDeleteOpen(true)}
+            onClick={handleDelete}
             disabled={!!loading}
-            className="text-sm font-semibold text-slate-500 hover:text-red-600 hover:bg-red-50 h-9 px-3.5"
+            className="text-xs font-semibold text-slate-500 hover:text-red-600 hover:bg-red-50 h-9"
           >
             {loading === "delete" ? (
-              <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+              <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
             ) : (
-              <Trash2 className="h-4 w-4 mr-1" />
+              <Trash2 className="h-3.5 w-3.5 mr-1" />
             )}
             Delete
           </Button>
@@ -196,18 +184,19 @@ export default function DocumentActions({
             <Share2 className="h-4 w-4" />
           </div>
           <div>
-            <p className="text-sm font-bold text-slate-800">Public Portal Link Sharing</p>
-            <p className="text-xs text-slate-500 mt-0.5">Allow client access to live updates</p>
+            <p className="text-xs font-bold text-slate-800">Public Portal Link Sharing</p>
+            <p className="text-[10px] text-slate-400">Allow client access to live updates</p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 sm:gap-4">
-          <div className="flex items-center gap-2.5 border-slate-100 pr-2 sm:border-r sm:pr-4">
-            <span className="text-sm font-semibold text-slate-600">Enable Share:</span>
-            <Switch
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 border-r border-slate-100 pr-4">
+            <span className="text-xs font-medium text-slate-500">Enable Share:</span>
+            <input
+              type="checkbox"
               checked={shareEnabled}
-              disabled={loading === "share"}
-              onCheckedChange={handleToggleShare}
+              onChange={(e) => handleToggleShare(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600 cursor-pointer"
             />
           </div>
 
@@ -217,19 +206,30 @@ export default function DocumentActions({
                 size="sm"
                 variant="outline"
                 onClick={handleCopyLink}
-                className="text-sm font-medium border-slate-200 h-9 px-3"
+                className="text-xs font-medium border-slate-200 h-8 px-2.5"
               >
                 {copied ? "Copied" : "Copy Link"}
               </Button>
               <a href={shareUrl} target="_blank" rel="noopener noreferrer">
-                <Button size="sm" variant="ghost" className="text-sm font-semibold text-indigo-600 hover:text-indigo-700 h-9 px-2">
-                  View Portal <ExternalLink className="h-3.5 w-3.5 ml-1" />
+                <Button size="sm" variant="ghost" className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 h-8 px-2">
+                  View Portal <ExternalLink className="h-3 w-3 ml-1" />
                 </Button>
               </a>
             </div>
           )}
         </div>
       </div>
+
+      {/* Rejection Note details */}
+      {status === "REJECTED" && rejectionNote && (
+        <div className="flex items-start gap-2.5 bg-red-50/50 p-4 rounded-lg border border-red-100 text-xs text-red-700">
+          <MessageSquare className="h-4 w-4 mt-0.5 shrink-0" />
+          <div>
+            <p className="font-bold">Client Rejection Note:</p>
+            <p className="mt-1 font-medium italic">"{rejectionNote}"</p>
+          </div>
+        </div>
+      )}
 
       {/* Link notifications */}
       {convertedToId && (
@@ -256,27 +256,5 @@ export default function DocumentActions({
         </div>
       )}
     </div>
-
-    <ConfirmDialog
-      open={convertOpen}
-      onOpenChange={setConvertOpen}
-      title="Convert to Invoice"
-      description="This will create a new invoice with the same line items, taxes, and totals, and mark this quotation as accepted."
-      confirmLabel="Convert"
-      loading={loading === "convert"}
-      onConfirm={handleConvert}
-    />
-
-    <ConfirmDialog
-      open={deleteOpen}
-      onOpenChange={setDeleteOpen}
-      title="Delete this document?"
-      description="This will permanently delete the document and its line items. This action cannot be undone."
-      confirmLabel="Delete"
-      variant="destructive"
-      loading={loading === "delete"}
-      onConfirm={handleDelete}
-    />
-    </>
   );
 }
